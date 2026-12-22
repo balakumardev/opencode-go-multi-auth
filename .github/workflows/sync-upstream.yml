@@ -1,0 +1,36 @@
+name: Sync upstream
+
+# Weekly: merge samosa-ai-com/opencode-go-multi-auth main into the patches
+# branch (the PR branch), then into main. Patches on bala/patches are the
+# only local changes, so this should normally merge cleanly; a conflict
+# fails the run loudly (red) instead of force-pushing.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Merge upstream into bala/patches, then into main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/samosa-ai-com/opencode-go-multi-auth.git
+          git fetch upstream
+          git checkout bala/patches
+          if ! git merge upstream/main --no-edit; then
+            echo "::error::Conflict merging upstream into bala/patches; resolve manually in the fork."
+            exit 1
+          fi
+          git push origin bala/patches
+          git checkout main
+          git merge bala/patches --no-edit
+          git push origin main
